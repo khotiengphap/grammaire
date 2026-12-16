@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hủy nhận email</title><link rel="icon" type="image/svg+xml" href="favicon.svg"><meta name="robots" content="noindex">
+<style>
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#f4f7fb;color:#1b2532;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.c{background:#fff;max-width:440px;width:calc(100% - 32px);border-radius:16px;box-shadow:0 8px 30px rgba(16,24,40,.08);padding:30px 26px;text-align:center}
+.i{font-size:40px}h1{font-size:21px;margin:10px 0}p{line-height:1.6;color:#475467;margin:8px 0}
+button{background:#12a170;color:#fff;border:0;border-radius:10px;padding:11px 20px;font-size:15px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}a{color:#0b7a55}
+</style><script src="config.js"></script></head><body>
+<div class="c" id="c"><div class="i">✉️</div><h1>Hủy nhận email giới thiệu</h1>
+<p>Địa chỉ <b id="em"></b> sẽ không nhận email giới thiệu nữa. Email về tài khoản (mã xác nhận, thanh toán) vẫn được gửi bình thường.</p>
+<p style="margin-top:18px"><button id="b">Xác nhận hủy nhận email</button></p><p id="m"></p></div>
+<script>
+var q=new URLSearchParams(location.search),e=q.get('e')||'',s=q.get('s')||'',c=document.getElementById('c');
+document.getElementById('em').textContent=e||'(không rõ)';
+function show(i,t,h){c.innerHTML='<div class="i">'+i+'</div><h1></h1><p></p><p><a href="./">Về trang học</a></p>';c.querySelector('h1').textContent=t;c.querySelector('p').textContent=h;}
+if(!e||!s) show('⚠️','Link không hợp lệ','Vui lòng dùng đúng link « Hủy nhận email » trong email.');
+document.getElementById('b')&&(document.getElementById('b').onclick=function(){
+  var b=this;b.disabled=true;b.textContent='Đang xử lý…';
+  fetch(window.API_URL+'?api=1',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'mailUnsub',args:[e,s]})})
+  .then(function(r){return r.json()}).then(function(r){
+    if(r.ok) show('✅','Đã hủy nhận email','Địa chỉ '+e+' sẽ không nhận email giới thiệu'+(r.data&&r.data.app?' từ '+r.data.app:'')+' nữa.');
+    else {b.disabled=false;b.textContent='Thử lại';document.getElementById('m').textContent=r.error||'Có lỗi xảy ra';}
+  }).catch(function(){b.disabled=false;b.textContent='Thử lại';document.getElementById('m').textContent='Không kết nối được máy chủ, vui lòng thử lại.';});
+});
+</script></body></html>
