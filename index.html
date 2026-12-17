@@ -664,6 +664,10 @@ var $ = function(id){ return document.getElementById(id); };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
 /* esc + giữ định dạng nhấn mạnh trong đề: <u>gạch chân</u>, <b>in đậm</b>, <i>in nghiêng</i> */
 function fmt(s){ return esc(s).replace(/&lt;(\/?)(u|b|i)&gt;/g,'<$1$2>'); }
+/* Xuống dòng trước « – » khi sau đó là một câu mới (chữ hoa, «, chỗ trống, ngoặc, số):
+   « Pierre pense … – Pierre pensait … » → hai dòng. Không ngắt « (passer – trôi qua) ». */
+var BRK_RE; try{ BRK_RE=new RegExp('(\\S) ([–—]) (?=\\p{Lu}|«|"|\\{\\{|<[bius]|\\(|\\d)','gu'); }catch(e){ BRK_RE=/(\S) ([–—]) (?=[A-ZÀ-ÝĐ«"{(<0-9])/g; }
+function brk(h){ return String(h).replace(BRK_RE,'$1<br>$2 '); }
 function untag(s){ return String(s==null?'':s).replace(/<\/?(u|b|i)>/g,''); }
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v);}catch(e){ return null; } }
 function toast(m){ var t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(function(){t.classList.remove('show');},1800); }
@@ -869,7 +873,7 @@ function cmpCtx(input, b){
 
 /* ---------- slide rendering ---------- */
 function tplHtml(tpl, key, blanks, hints){
-  return esc(tpl).replace(/\n/g,'<br>').replace(/\{\{(\d+)\}\}/g,function(_,k){
+  return brk(esc(tpl)).replace(/\n/g,'<br>').replace(/\{\{(\d+)\}\}/g,function(_,k){
     var b=blanks[k]||{}, hn=hints&&hints[k]?'<span class="hint">('+esc(hints[k])+')</span>':'';
     return hn+'<span class="bw"><input class="blank" data-b="'+key+'-'+k+'" autocomplete="off" spellcheck="false"'+
       (b.hint?' placeholder="'+esc(b.hint)+'"':'')+' data-w="'+Math.max(4,Math.min(30,String(b.exp||'').length*0.55+1.2))+'"><span class="fix"></span></span>';
@@ -918,20 +922,20 @@ function itemHtml(it, pi){
     var h1='<div class="item one" data-it="'+key+'"><div class="qrow"><span class="inum">'+it.n+'</span><div class="qbody">';
     if(hs.length && !per) h1+='<span class="hints">('+hs.map(esc).join(') (')+')</span>';
     h1+='<div class="atpl">'+(sc.pre?'<span class="ctx hlt" data-k="q'+key+'">'+fmt(sc.pre)+'</span> ':'')+tplHtml(it.tpl,key,it.blanks,per?hs:null)+'</div>';
-    if(it.vi) h1+='<div class="vi">'+fmt(it.vi)+'</div>';
+    if(it.vi) h1+='<div class="vi">'+brk(fmt(it.vi))+'</div>';
     h1+='</div><span class="mark"></span></div>';
-    h1+='<div class="krow'+(S.showAns?'':' hidden')+'"><b>Đáp án:</b> '+it.full.map(esc).join(' <i>hoặc</i> ')+'</div>';
+    h1+='<div class="krow'+(S.showAns?'':' hidden')+'"><b>Đáp án:</b> '+it.full.map(function(x){ return brk(esc(x)); }).join(' <i>hoặc</i> ')+'</div>';
     return h1+'</div>';
   }
   var h='<div class="item" data-it="'+key+'">';
   h+='<div class="qrow"><span class="inum">'+it.n+'</span><div class="qbody">';
-  h+='<div class="q hlt" data-k="q'+key+'">'+fmt(it.q).replace(/\n/g,'<br>')+'</div>';
-  if(it.vi) h+='<div class="vi">'+fmt(it.vi)+'</div>';
+  h+='<div class="q hlt" data-k="q'+key+'">'+brk(fmt(it.q)).replace(/\n/g,'<br>')+'</div>';
+  if(it.vi) h+='<div class="vi">'+brk(fmt(it.vi))+'</div>';
   h+='</div><span class="mark"></span></div>';
   if(isRead(it)) return h+'</div>';
   if(it.blanks && it.blanks.length) h+='<div class="arow"><span class="arr">→</span><div class="atpl">'+tplHtml(it.tpl,key,it.blanks)+'</div></div>';
   else h+='<div class="arow"><span class="arr">✎</span><div style="flex:1"><textarea class="blank free" data-b="'+key+'-0" rows="2" placeholder="Viết câu trả lời của bạn…"></textarea></div></div>';
-  h+='<div class="krow'+(S.showAns?'':' hidden')+'"><b>'+(it.blanks&&it.blanks.length?'Đáp án:':'Gợi ý:')+'</b> '+it.full.map(esc).join(' <i>hoặc</i> ')+'</div>';
+  h+='<div class="krow'+(S.showAns?'':' hidden')+'"><b>'+(it.blanks&&it.blanks.length?'Đáp án:':'Gợi ý:')+'</b> '+it.full.map(function(x){ return brk(esc(x)); }).join(' <i>hoặc</i> ')+'</div>';
   return h+'</div>';
 }
 function partsHtml(parts){
