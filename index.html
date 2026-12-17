@@ -791,11 +791,11 @@ function fetchChapter(ch){
   return call('getChapter',S.level,ch,S.token).then(function(d){ chapCache[k]=d; return d; });
 }
 function openChapter(ch, ex){
-  var same = S.chap && S.chap.chapter.num===ch;
+  var same = S.chap && S.chap.chapter.num===ch && S.chapLv===S.level;
   var p = same ? Promise.resolve() : (loading(true), flushSave().then(function(){
     return Promise.all([fetchChapter(ch), call('getState',S.token,S.level,ch).catch(function(){ return null; })]);
   }).then(function(r){
-    S.chap=r[0];
+    S.chap=r[0]; S.chapLv=S.level;
     var local = JSON.parse(ls('np_st:'+S.uid+':'+S.level+':'+ch)||'{}');
     S.state = r[1] || local;
     loading(false);
